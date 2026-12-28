@@ -1138,23 +1138,59 @@ class _DetalleRecetaState extends State<DetalleReceta> {
     final porId = store.insumoPorId;
     final costo = store.costoReceta(r);
     return Scaffold(
-      appBar: AppBar(title: Text('${r['nombre']}', style: const TextStyle(fontSize: 14))),
-      body: ListView(children: [
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Text(
+          '${r['nombre']}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          softWrap: true,
+          style: const TextStyle(fontSize: 14, height: 1.15),
+        ),
+      ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 820),
+            child: ListView(
+              padding: const EdgeInsets.only(top: 4, bottom: 24),
+              children: [
         tarjeta('Ficha técnica', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${r['categoria']} · ${r['codigo'] ?? ''}'),
-          if ('${r['descripcion'] ?? ''}'.isNotEmpty) Text('${r['descripcion']}'),
+          Text('${r['nombre']}',
+              softWrap: true,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, height: 1.2)),
+          const SizedBox(height: 6),
+          Text('${r['categoria']} · ${r['codigo'] ?? ''}', softWrap: true),
+          if ('${r['descripcion'] ?? ''}'.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text('${r['descripcion']}', softWrap: true),
+          ],
+          const SizedBox(height: 6),
           Text('Porciones: ${r['porciones'] ?? 1} · Costo escandallo: \$${costo.toStringAsFixed(2)}',
+              softWrap: true,
               style: const TextStyle(color: verde, fontWeight: FontWeight.bold)),
-          if ('${r['alergenos'] ?? ''}'.isNotEmpty) Text('Alérgenos: ${r['alergenos']}'),
-          const SizedBox(height: 8),
-          Row(children: [
-            const Text('Escalar a: '),
-            for (var e in [1.0, 2.0, 5.0, 10.0])
-              Padding(padding: const EdgeInsets.only(right: 4),
-                child: ChoiceChip(label: Text('x${e.toStringAsFixed(0)}'),
-                  selected: escala == e, selectedColor: verde,
-                  onSelected: (_) => setState(() => escala = e))),
-          ]),
+          if ('${r['alergenos'] ?? ''}'.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text('Alérgenos: ${r['alergenos']}', softWrap: true),
+          ],
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text('Escalar a:'),
+              for (var e in [1.0, 2.0, 5.0, 10.0])
+                ChoiceChip(
+                  label: Text('x${e.toStringAsFixed(0)}'),
+                  selected: escala == e,
+                  selectedColor: verde,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (_) => setState(() => escala = e),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
           Text('Costo escalado: \$${(costo * escala).toStringAsFixed(2)}',
               style: const TextStyle(color: verde)),
         ])),
@@ -1162,16 +1198,23 @@ class _DetalleRecetaState extends State<DetalleReceta> {
           for (var ing in (r['ingredientes'] as List))
             ListTile(
               dense: true,
+              contentPadding: EdgeInsets.zero,
+              minLeadingWidth: 0,
               title: Text(
                 ing['insumoId'] != null && porId[(ing['insumoId'] as num).toInt()] != null
                     ? '${porId[(ing['insumoId'] as num).toInt()]['nombre']}'
                     : '${ing['nombreLibre']}',
-                style: const TextStyle(fontSize: 12)),
+                softWrap: true,
+                style: const TextStyle(fontSize: 12, height: 1.2)),
               subtitle: Text(
                   '${(((ing['cantidad'] as num?) ?? 0) * escala).toStringAsFixed(3)} ${ing['unidad']}'
                   '${ing['cantidadEstimada'] == true ? ' · estimada web · por confirmar' : ''}',
-                  style: const TextStyle(fontSize: 10)),
+                  softWrap: true,
+                  style: const TextStyle(fontSize: 10, height: 1.2)),
               trailing: IconButton(
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
                 icon: const Icon(Icons.edit, color: verde, size: 17),
                 onPressed: () => _editarCantidad(r, ing),
               ),
@@ -1180,14 +1223,19 @@ class _DetalleRecetaState extends State<DetalleReceta> {
             const Text('Sin escandallo capturado · pendiente'),
         ])),
         if ('${r['preparacion'] ?? ''}'.isNotEmpty)
-          tarjeta('Preparación', Text('${r['preparacion']}')),
+          tarjeta('Preparación', Text('${r['preparacion']}', softWrap: true)),
         if ('${r['notas'] ?? ''}'.isNotEmpty)
-          tarjeta('Notas', Text('${r['notas']}')),
+          tarjeta('Notas', Text('${r['notas']}', softWrap: true)),
         Padding(padding: const EdgeInsets.all(12),
           child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: verde),
+            style: FilledButton.styleFrom(
+              backgroundColor: verde,
+              minimumSize: const Size.fromHeight(48),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            ),
             icon: const Icon(Icons.shopping_cart),
-            label: const Text('Usar receta · agregar a Compras'),
+            label: const Text('Usar receta · agregar a Compras',
+                softWrap: true, textAlign: TextAlign.center),
             onPressed: () {
               final compras = store.listaDe('compras');
               for (var ing in (r['ingredientes'] as List)) {
@@ -1206,7 +1254,11 @@ class _DetalleRecetaState extends State<DetalleReceta> {
                   content: Text('Ingredientes agregados a Compras, guardado en el teléfono')));
             },
           )),
-      ]),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
