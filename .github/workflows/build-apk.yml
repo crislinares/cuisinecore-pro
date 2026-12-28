@@ -16,7 +16,7 @@ jobs:
         run: |
           if [ -f cuisinecore-pro-flutter.zip ]; then
             unzip -o cuisinecore-pro-flutter.zip
-            rsync -a cuisinecore-pro-flutter/ ./
+            rsync -a --exclude='.github/' cuisinecore-pro-flutter/ ./
             rm -rf cuisinecore-pro-flutter cuisinecore-pro-flutter.zip
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
