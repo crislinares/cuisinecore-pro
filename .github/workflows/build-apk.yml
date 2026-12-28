@@ -1,0 +1,64 @@
+name: Build CuisineCore Pro APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Descomprimir proyecto en raiz de main
+        run: |
+          if [ -f cuisinecore-pro-flutter.zip ]; then
+            unzip -o cuisinecore-pro-flutter.zip
+            rsync -a cuisinecore-pro-flutter/ ./
+            rm -rf cuisinecore-pro-flutter cuisinecore-pro-flutter.zip
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "CuisineCore Pro: contenido en raiz de main"
+            git push origin HEAD:main
+          fi
+          ls -la
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generar Android conservando el proyecto
+        run: |
+          mkdir -p /tmp/bak
+          cp -a lib assets pubspec.yaml /tmp/bak/
+          flutter create --platforms=android --org com.crislinares --project-name cuisinecore_pro .
+          rm -rf lib assets
+          cp -a /tmp/bak/lib /tmp/bak/assets .
+          cp /tmp/bak/pubspec.yaml pubspec.yaml
+          sed -i 's/android:label="[^"]*"/android:label="CuisineCore Pro"/' android/app/src/main/AndroidManifest.xml
+          flutter pub get
+      - name: Compilar APK
+        run: flutter build apk --release
+      - name: Preparar APK
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk CuisineCore-Pro.apk
+          ls -lh CuisineCore-Pro.apk
+          echo "APK_SIZE=$(stat -c%s CuisineCore-Pro.apk)" >> $GITHUB_ENV
+          echo "### CuisineCore Pro" >> $GITHUB_STEP_SUMMARY
+          echo "Build: ${{ github.run_number }}" >> $GITHUB_STEP_SUMMARY
+          echo "Tamano: $(stat -c%s CuisineCore-Pro.apk) bytes" >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CuisineCore-Pro-APK
+          path: CuisineCore-Pro.apk
+      - name: Publicar descarga
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" CuisineCore-Pro.apk --target main --title "CuisineCore Pro build ${{ github.run_number }}" --notes "CuisineCore Pro APK. Build ${{ github.run_number }}. Tamano: $APK_SIZE bytes."
